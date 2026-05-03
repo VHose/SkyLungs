@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SkyLungs CFD Downwash Visualization</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <header>
+        <h1>SkyLungs</h1>
+        <p>CFD Downwash Simulation Passive Filtration Concept</p>
+    </header>
+
+    <div class="main">
+        <canvas id="cfd" width="460" height="460"></canvas>
+
+        <div class="panel">
+
+            <div>
+                <div class="panel-title">Controls</div>
+            </div>
+
+            <div class="ctrl-group">
+                <div class="ctrl-label">Rotor Speed <span id="speedLabel">Medium</span></div>
+                <input type="range" id="speed" min="1" max="5" value="3" step="1">
+            </div>
+
+            <div class="ctrl-group">
+                <div class="ctrl-label">Filter Position <span id="filterLabel">Mid</span></div>
+                <input type="range" id="filterY" min="30" max="78" value="55" step="1">
+            </div>
+
+            <div class="ctrl-group">
+                <div class="ctrl-label">Particle Type <span id="psizeLabel">PM2.5</span></div>
+                <input type="range" id="psize" min="1" max="4" value="2" step="1">
+            </div>
+
+            <div>
+                <div class="panel-title" style="margin-bottom:8px;">Information</div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="dot" style="background:#378ADD;"></div>Air particle (clean)
+                    </div>
+                    <div class="legend-item">
+                        <div class="dot" style="background:#E24B4A;"></div>PM particle (pollutant)
+                    </div>
+                    <div class="legend-item">
+                        <div class="dot" style="background:#63b521;"></div>Captured by filter
+                    </div>
+                    <div class="legend-item">
+                        <div class="square" style="background:#c47f00; opacity:0.8;"></div>Electrostatic mesh
+                    </div>
+                    <div class="legend-item">
+                        <div style="width:9px;height:2px;background:#378ADD;opacity:0.5;"></div>Downwash flow
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="panel-title" style="margin-bottom:8px;">Live Stats</div>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-val" id="captureRate">0%</div>
+                        <div class="stat-lbl">Capture efficiency</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val" id="flowSpeed">5.4 m/s</div>
+                        <div class="stat-lbl">Downwash velocity</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val" id="capturedCount">0</div>
+                        <div class="stat-lbl">Particles captured</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button class="primary" id="restartBtn">&#8635; Restart</button>
+                <button id="pauseBtn">&#9646;&#9646; Pause</button>
+            </div>
+
+        </div>
+    </div>
+
+    <footer>SkyLungs BRICS Industrial Innovation Contest 2026 <br>
+        <p style="text-align: center;">&copy;Skylungs - Valenitno Hose</p>
+    </footer>
+
+</body>
+
+</html>
