@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SkyLungs 3D Visualizer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f8f8f6;
+      color: #222;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e0ddd5;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 14px; font-weight: 600; color: #111; }
+    header p  { font-size: 11px; color: #888; margin-top: 2px; }
+    .badge {
+      font-size: 10px; background: #f0ede6; color: #666;
+      padding: 3px 10px; border-radius: 20px; border: 1px solid #e0ddd5;
+    }
+    #canvas-wrap { flex: 1; position: relative; overflow: hidden; background: #f0ede8; }
+    canvas { display: block; width: 100% !important; height: 100% !important; }
+
+    .panel {
+      position: absolute; background: #fff;
+      border: 1px solid #e0ddd5; border-radius: 10px; padding: 12px 16px;
+    }
+    .panel-title {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.8px;
+      text-transform: uppercase; color: #999; margin-bottom: 8px;
+    }
+    .legend { top: 16px; left: 16px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; color: #444; padding: 2px 0; font-size: 11px; }
+    .dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.08); }
+
+    .specs { top: 16px; right: 16px; width: 182px; }
+    .spec-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #f0ede6; font-size: 11px; }
+    .spec-row:last-child { border-bottom: none; }
+    .spec-row .lbl { color: #999; }
+    .spec-row .val { color: #222; font-weight: 500; }
+
+    .hint {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: #fff; border: 1px solid #e0ddd5; border-radius: 20px;
+      padding: 5px 16px; font-size: 10px; color: #999; white-space: nowrap;
+    }
+    .controls { position: absolute; bottom: 16px; right: 16px; display: flex; gap: 6px; }
+    .btn {
+      background: #fff; border: 1px solid #e0ddd5; border-radius: 7px;
+      padding: 6px 13px; font-size: 11px; color: #444; cursor: pointer;
+      font-family: inherit; transition: all 0.12s;
+    }
+    .btn:hover { background: #f4f2ee; border-color: #ccc; color: #111; }
+    .btn.active { background: #f0ede6; border-color: #bbb; }
+
+    footer {
+      padding: 8px 24px; font-size: 10px; color: #bbb; text-align: center;
+      border-top: 1px solid #e0ddd5; background: #fff; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SkyLungs — Modul Drone Multifungsi</h1>
+    <p>Visualisasi 3D konsep pemasangan modul pada drone industri</p>
+  </div>
+  <div class="badge">BRICS Industrial Innovation Contest 2026</div>
+</header>
+
+<div id="canvas-wrap">
+  <canvas id="c"></canvas>
+
+  <div class="panel legend">
+    <div class="panel-title">Komponen</div>
+    <div class="legend-item"><div class="dot" style="background:#3a3a3a;"></div>Rangka drone</div>
+    <div class="legend-item"><div class="dot" style="background:#2563EB;"></div>Bodi modul SkyLungs</div>
+    <div class="legend-item"><div class="dot" style="background:#D97706;"></div>Filter elektrostatis</div>
+    <div class="legend-item"><div class="dot" style="background:#059669;"></div>Sensor IoT (PMS5003)</div>
+    <div class="legend-item"><div class="dot" style="background:#DC2626;"></div>Chip AI edge (Coral)</div>
+    <div class="legend-item"><div class="dot" style="background:#9CA3AF;"></div>Mounting bracket Al6061</div>
+  </div>
+
+  <div class="panel specs">
+    <div class="panel-title">Spesifikasi Modul</div>
+    <div class="spec-row"><span class="lbl">Dimensi</span><span class="val">150x25x150mm</span></div>
+    <div class="spec-row"><span class="lbl">Casing</span><span class="val">PETG 3D print</span></div>
+    <div class="spec-row"><span class="lbl">Filter</span><span class="val">PP Meltblown</span></div>
+    <div class="spec-row"><span class="lbl">Sensor</span><span class="val">PMS5003 (~8g)</span></div>
+    <div class="spec-row"><span class="lbl">AI chip</span><span class="val">Google Coral</span></div>
+    <div class="spec-row"><span class="lbl">Bracket</span><span class="val">Al6061</span></div>
+    <div class="spec-row"><span class="lbl">Total berat</span><span class="val">~117 gram</span></div>
+    <div class="spec-row"><span class="lbl">Target drone</span><span class="val">DJI M300 RTK</span></div>
+  </div>
+
+  <div class="hint">Drag untuk putar &nbsp;·&nbsp; Scroll untuk zoom &nbsp;·&nbsp; Klik kanan + drag untuk geser</div>
+
+  <div class="controls">
+    <button class="btn" onclick="resetCamera()">Reset</button>
+    <button class="btn" id="btnAuto" onclick="toggleAuto()">Pause auto</button>
+    <button class="btn" onclick="toggleWire()">Wireframe</button>
+  </div>
+</div>
+
+<footer>SkyLungs — Teknik Informatika, Universitas Kristen Maranatha 2026</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var canvas  = document.getElementById('c');
+var wrap    = document.getElementById('canvas-wrap');
+
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0xf0ede8, 1);
+
+var scene  = new THREE.Scene();
+var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+
+function resize() {
+  var W = wrap.clientWidth, H = wrap.clientHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Lights
+scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+var sun = new THREE.DirectionalLight(0xffffff, 0.95);
+sun.position.set(5, 10, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.width  = 2048;
+sun.shadow.mapSize.height = 2048;
+sun.shadow.camera.near = 0.1;
+sun.shadow.camera.far  = 30;
+sun.shadow.camera.left   = -5;
+sun.shadow.camera.right  =  5;
+sun.shadow.camera.top    =  5;
+sun.shadow.camera.bottom = -5;
+scene.add(sun);
+var fill = new THREE.DirectionalLight(0xddeeff, 0.28);
+fill.position.set(-4, 4, -4);
+scene.add(fill);
+var bot = new THREE.DirectionalLight(0xfff0e0, 0.15);
+bot.position.set(0, -5, 0);
+scene.add(bot);
+
+// Materials helper
+function mat(hex, rough, metal, opa) {
+  if (rough === undefined) rough = 0.6;
+  if (metal === undefined) metal = 0.1;
+  if (opa   === undefined) opa   = 1.0;
+  var m = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal });
+  if (opa < 1.0) { m.transparent = true; m.opacity = opa; }
+  return m;
+}
+
+var M = {
+  frame  : mat(0x2a2a2a, 0.70, 0.40),
+  arm    : mat(0x3a3a3a, 0.65, 0.25),
+  motor  : mat(0x111111, 0.38, 0.65),
+  prop   : mat(0x0a0a0a, 0.85, 0.05),
+  leg    : mat(0x444444, 0.72, 0.18),
+  body   : mat(0x2563EB, 0.32, 0.12),
+  bodyTop: mat(0x1D4ED8, 0.38, 0.18),
+  filter : mat(0xD97706, 0.52, 0.05),
+  grid   : mat(0x92400E, 0.85, 0.00),
+  sensor : mat(0x059669, 0.42, 0.18),
+  sensTop: mat(0x064E3B, 0.88, 0.00),
+  chip   : mat(0xDC2626, 0.38, 0.28),
+  chipTr : mat(0x7F1D1D, 0.88, 0.08),
+  pin    : mat(0xF59E0B, 0.30, 0.80),
+  mount  : mat(0x9CA3AF, 0.52, 0.38),
+  shroud : mat(0x2563EB, 0.38, 0.05, 0.20),
+  ground : mat(0xe4e0d8, 1.00, 0.00),
+  batt   : mat(0x1a1a1a, 0.60, 0.10),
+  inner  : mat(0x111111, 0.45, 0.50),
+  cam    : mat(0x2a5fa0, 0.20, 0.30),
+  white  : mat(0xffffff, 0.35, 0.00),
+  led_g  : mat(0x22c55e, 0.20, 0.40),
+  led_b  : mat(0x3b82f6, 0.20, 0.40),
+  led_r  : mat(0xef4444, 0.20, 0.40),
+  gray33 : mat(0x333333, 0.50, 0.30),
+  sensIn : mat(0x064E3B, 0.90, 0.00),
+  dark3b : mat(0x3b3b3b, 0.70, 0.10),
+};
+
+var allMeshes = [];
+
+function addMesh(geo, material, parent) {
+  var m = new THREE.Mesh(geo, material);
+  m.castShadow    = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  allMeshes.push(m);
+  return m;
+}
+
+function mkBox(w, h, d, material, x, y, z, parent) {
+  if (x === undefined) x = 0;
+  if (y === undefined) y = 0;
+  if (z === undefined) z = 0;
+  var m = addMesh(new THREE.BoxGeometry(w, h, d), material, parent);
+  m.position.set(x, y, z);
+  return m;
+}
+
+function mkCyl(rt, rb, h, seg, material, x, y, z, rx, ry, rz, parent) {
+  if (x  === undefined) x  = 0;
+  if (y  === undefined) y  = 0;
+  if (z  === undefined) z  = 0;
+  if (rx === undefined) rx = 0;
+  if (ry === undefined) ry = 0;
+  if (rz === undefined) rz = 0;
+  var m = addMesh(new THREE.CylinderGeometry(rt, rb, h, seg), material, parent);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  return m;
+}
+
+// ── DRONE ──────────────────────────────────────────────────────────────────
+var drone = new THREE.Group();
+scene.add(drone);
+
+// Body
+mkBox(0.65, 0.20, 0.65, M.frame,  0, 0,      0,    drone);
+mkBox(0.37, 0.13, 0.37, M.inner,  0, 0.165,  0,    drone);
+mkBox(0.42, 0.08, 0.20, M.batt,   0, 0.08,   0,    drone);
+mkCyl(0.072, 0.072, 0.11, 20, M.motor, 0, 0.035, 0.235, Math.PI/2, 0, 0, drone);
+mkCyl(0.040, 0.040, 0.02, 16, M.cam,   0, 0.035, 0.298, Math.PI/2, 0, 0, drone);
+
+// Arms + motors + props
+var propGroups = [];
+var armDegrees = [45, 135, 225, 315];
+for (var ai = 0; ai < 4; ai++) {
+  var ang = armDegrees[ai] * Math.PI / 180;
+  var ex  = Math.cos(ang);
+  var ez  = Math.sin(ang);
+
+  var armMesh = addMesh(new THREE.BoxGeometry(1.14, 0.075, 0.092), M.arm, drone);
+  armMesh.position.set(ex * 0.46, 0, ez * 0.46);
+  armMesh.rotation.y = -ang;
+
+  var mx = ex * 0.90, mz = ez * 0.90;
+  mkCyl(0.095, 0.085, 0.13, 20, M.motor, mx,  0.065, mz, 0, 0, 0, drone);
+  mkCyl(0.085, 0.085, 0.02, 20, M.gray33, mx, 0.13,  mz, 0, 0, 0, drone);
+
+  var pg = new THREE.Group();
+  pg.position.set(mx, 0.148, mz);
+  drone.add(pg);
+  pg.userData.dir = (ai % 2 === 0) ? 1 : -1;
+  pg.userData.off = Math.random() * Math.PI * 2;
+  propGroups.push(pg);
+
+  var bl1 = addMesh(new THREE.BoxGeometry(0.54, 0.012, 0.068), M.prop, pg);
+  bl1.position.x =  0.13; bl1.rotation.y =  0.08;
+  var bl2 = addMesh(new THREE.BoxGeometry(0.54, 0.012, 0.068), M.prop, pg);
+  bl2.position.x = -0.13; bl2.rotation.y = -0.08;
+}
+
+// Legs
+var legCorners = [[-0.22, 0.22], [0.22, 0.22], [-0.22, -0.22], [0.22, -0.22]];
+for (var li = 0; li < 4; li++) {
+  var lx = legCorners[li][0], lz = legCorners[li][1];
+  mkCyl(0.022, 0.022, 0.32, 8, M.leg, lx, -0.25, lz, 0, 0, 0, drone);
+  mkCyl(0.016, 0.016, 0.42, 8, M.leg, lx, -0.40,  0, Math.PI/2, 0, 0, drone);
+  mkCyl(0.013, 0.013, 0.42, 8, M.leg,  0, -0.40, lz, 0, 0, Math.PI/2, drone);
+}
+
+// ── SKYLUNGS MODULE ─────────────────────────────────────────────────────────
+var sky = new THREE.Group();
+sky.position.set(0, -0.22, 0);
+drone.add(sky);
+
+function sbox(w, h, d, material, x, y, z) {
+  if (x === undefined) x = 0;
+  if (y === undefined) y = 0;
+  if (z === undefined) z = 0;
+  var m = addMesh(new THREE.BoxGeometry(w, h, d), material, sky);
+  m.position.set(x, y, z);
+  return m;
+}
+
+// Mounting brackets
+var brCorners = [[-0.19, 0.19], [0.19, 0.19], [-0.19, -0.19], [0.19, -0.19]];
+for (var bi = 0; bi < 4; bi++) {
+  var bm = addMesh(new THREE.BoxGeometry(0.044, 0.14, 0.044), M.mount, sky);
+  bm.position.set(brCorners[bi][0], 0.07, brCorners[bi][1]);
+}
+
+// Main body
+sbox(0.54,  0.090, 0.54,  M.body,    0, 0,      0);
+sbox(0.52,  0.012, 0.52,  M.bodyTop, 0, 0.051,  0);
+
+// Label strip + LEDs
+sbox(0.28, 0.013, 0.005, M.white, 0, 0.01, 0.272);
+sbox(0.017, 0.012, 0.005, M.led_g, 0.17, 0.01, 0.272);
+sbox(0.017, 0.012, 0.005, M.led_b, 0.09, 0.01, 0.272);
+sbox(0.017, 0.012, 0.005, M.led_r, 0.01, 0.01, 0.272);
+
+// Filter + grid
+sbox(0.51, 0.013, 0.51, M.filter, 0, -0.052, 0);
+for (var gi = -2; gi <= 2; gi++) {
+  sbox(0.51,  0.007, 0.009, M.grid, 0,       -0.053, gi * 0.09);
+  sbox(0.009, 0.007, 0.51,  M.grid, gi * 0.09, -0.053, 0);
+}
+
+// IoT Sensor (green, kanan depan)
+sbox(0.106, 0.066, 0.106, M.sensor,  0.16,  0.020, 0.16);
+sbox(0.088, 0.012, 0.088, M.sensTop, 0.16,  0.057, 0.16);
+sbox(0.076, 0.008, 0.008, M.sensIn,  0.16,  0.063, 0.138);
+sbox(0.076, 0.008, 0.008, M.sensIn,  0.16,  0.063, 0.160);
+sbox(0.076, 0.008, 0.008, M.sensIn,  0.16,  0.063, 0.182);
+
+// AI Edge Chip (red, kiri belakang)
+sbox(0.106, 0.028, 0.106, M.chip,  -0.16, 0.025, -0.16);
+sbox(0.096, 0.006, 0.007, M.chipTr,-0.16, 0.039, -0.168);
+sbox(0.096, 0.006, 0.007, M.chipTr,-0.16, 0.039, -0.152);
+sbox(0.096, 0.006, 0.007, M.chipTr,-0.16, 0.039, -0.136);
+sbox(0.096, 0.006, 0.007, M.chipTr,-0.16, 0.039, -0.120);
+sbox(0.096, 0.006, 0.007, M.chipTr,-0.16, 0.039, -0.104);
+// Pins
+for (var pi = -2; pi <= 2; pi++) {
+  sbox(0.004, 0.020, 0.092, M.pin, -0.16 + pi * 0.02, 0.007, -0.16);
+}
+
+// Connector port
+sbox(0.050, 0.025, 0.010, M.gray33, -0.16, -0.020, 0.272);
+
+// Shroud walls (transparent)
+var shroudData = [
+  [ 0.273, -0.040,  0,      0.006, 0.10, 0.540],
+  [-0.273, -0.040,  0,      0.006, 0.10, 0.540],
+  [ 0,     -0.040,  0.273,  0.540, 0.10, 0.006],
+  [ 0,     -0.040, -0.273,  0.540, 0.10, 0.006],
+];
+for (var sw = 0; sw < 4; sw++) {
+  var sd = shroudData[sw];
+  var sm = addMesh(new THREE.BoxGeometry(sd[3], sd[4], sd[5]), M.shroud, sky);
+  sm.position.set(sd[0], sd[1], sd[2]);
+}
+
+// ── GROUND ──────────────────────────────────────────────────────────────────
+var gnd = addMesh(new THREE.PlaneGeometry(14, 14), M.ground, scene);
+gnd.rotation.x = -Math.PI / 2;
+gnd.position.y = -0.86;
+gnd.castShadow = false;
+
+var gridHelper = new THREE.GridHelper(12, 24, 0xccc8c0, 0xccc8c0);
+gridHelper.position.y = -0.859;
+scene.add(gridHelper);
+
+// ── CAMERA ORBIT ────────────────────────────────────────────────────────────
+var theta  = Math.PI / 4;
+var phi    = Math.PI / 3.5;
+var radius = 5.5;
+var camTarget = new THREE.Vector3(0, -0.1, 0);
+
+function applyCamera() {
+  camera.position.set(
+    camTarget.x + radius * Math.sin(phi) * Math.sin(theta),
+    camTarget.y + radius * Math.cos(phi),
+    camTarget.z + radius * Math.sin(phi) * Math.cos(theta)
+  );
+  camera.lookAt(camTarget);
+}
+applyCamera();
+
+var isDrag = false, isRight = false, px = 0, py = 0;
+
+canvas.addEventListener('mousedown', function(e) {
+  isDrag = true; isRight = (e.button === 2);
+  px = e.clientX; py = e.clientY;
+});
+canvas.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+window.addEventListener('mouseup',    function()  { isDrag = false; });
+window.addEventListener('mousemove',  function(e) {
+  if (!isDrag) return;
+  var dx = e.clientX - px, dy = e.clientY - py;
+  px = e.clientX; py = e.clientY;
+  if (isRight) {
+    camTarget.x -= dx * 0.003;
+    camTarget.y += dy * 0.003;
+  } else {
+    theta -= dx * 0.007;
+    phi = Math.max(0.08, Math.min(Math.PI * 0.88, phi + dy * 0.007));
+  }
+  applyCamera();
+});
+canvas.addEventListener('wheel', function(e) {
+  radius = Math.max(2.0, Math.min(12.0, radius + e.deltaY * 0.006));
+  applyCamera();
+  e.preventDefault();
+}, { passive: false });
+
+var tpx = 0, tpy = 0;
+canvas.addEventListener('touchstart', function(e) {
+  tpx = e.touches[0].clientX; tpy = e.touches[0].clientY;
+}, { passive: true });
+canvas.addEventListener('touchmove', function(e) {
+  var dx = e.touches[0].clientX - tpx, dy = e.touches[0].clientY - tpy;
+  tpx = e.touches[0].clientX; tpy = e.touches[0].clientY;
+  theta -= dx * 0.009;
+  phi = Math.max(0.08, Math.min(Math.PI * 0.88, phi + dy * 0.009));
+  applyCamera();
+}, { passive: true });
+
+// ── CONTROLS ────────────────────────────────────────────────────────────────
+var autoRotate = true;
+var wireframe  = false;
+var clock      = 0;
+
+function resetCamera() {
+  theta = Math.PI / 4; phi = Math.PI / 3.5; radius = 5.5;
+  camTarget.set(0, -0.1, 0);
+  applyCamera();
+}
+function toggleAuto() {
+  autoRotate = !autoRotate;
+  var btn = document.getElementById('btnAuto');
+  btn.textContent = autoRotate ? 'Pause auto' : 'Play auto';
+  btn.classList.toggle('active', !autoRotate);
+}
+function toggleWire() {
+  wireframe = !wireframe;
+  for (var i = 0; i < allMeshes.length; i++) {
+    var m = allMeshes[i];
+    if (Array.isArray(m.material)) {
+      for (var j = 0; j < m.material.length; j++) { m.material[j].wireframe = wireframe; }
+    } else {
+      m.material.wireframe = wireframe;
+    }
+  }
+}
+
+// ── RENDER LOOP ─────────────────────────────────────────────────────────────
+function animate() {
+  requestAnimationFrame(animate);
+  clock += 0.016;
+
+  if (autoRotate) { theta += 0.004; applyCamera(); }
+
+  for (var i = 0; i < propGroups.length; i++) {
+    propGroups[i].rotation.y = clock * 9.0 * propGroups[i].userData.dir + propGroups[i].userData.off;
+  }
+
+  drone.position.y = Math.sin(clock * 0.85) * 0.022;
+  var pulse = 1.0 + Math.sin(clock * 1.4) * 0.004;
+  sky.scale.set(pulse, 1.0, pulse);
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
